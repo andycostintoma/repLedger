@@ -1,0 +1,38 @@
+{
+  "name": "repledger",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "check": "vp check",
+    "test": "vp test run",
+    "sqlc": "sqlc generate",
+    "db:sync": "supabase db schema declarative sync --no-apply",
+    "db:migrate": "supabase db push --remote=${PG_URL:-postgres://training_user:training_pass@localhost:5432/training?sslmode=disable} --include-seed --yes",
+    "db:reset": "docker compose down -v && docker compose up -d --wait && npm run db:migrate"
+  },
+  "dependencies": {
+    "@effect/platform-node": "^4.1.7",
+    "@effect/sql-pg": "^4.1.7",
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263",
+    "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@6679263",
+    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@6679263",
+    "effect": "^4.1.7"
+  },
+  "devDependencies": {
+    "@effect/vitest": "^4.1.7",
+    "@tailwindcss/vite": "^4.3.5",
+    "happy-dom": "^21.0.4",
+    "supabase": "^3.4.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite-plus": "^1.8.0"
+  },
+  "overrides": {
+    "effect-qb": {
+      "effect": "$effect"
+    }
+  }
+}

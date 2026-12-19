@@ -1,2 +1,6 @@
 backend/bin/
 .idea
+vendor/
+node_modules/
+.vite/
+dist/

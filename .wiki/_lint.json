@@ -1,0 +1,10 @@
+{
+  "line_budget": 300,
+  "kind_budgets": {
+    "state": 150
+  },
+  "volatile_max_age_days": 30,
+  "ref_exempt_prefixes": [
+    "tasks/done/"
+  ]
+}

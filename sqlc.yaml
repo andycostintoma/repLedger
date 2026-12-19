@@ -1,0 +1,13 @@
+version: "2"
+plugins:
+  - name: effect
+    wasm:
+      url: https://github.com/eikster-dk/sqlc-gen-better-typescript/releases/download/v0.0.8/sqlc-gen-effect.wasm
+      sha256: "cf4eed9443f0b5863e320986d8221afd9ff3c84318b268afd028f6e39e714af3"
+sql:
+  - schema: "supabase/schemas/001_training.sql"
+    queries: "src/adapters/outbound/postgres/sql"
+    engine: postgresql
+    codegen:
+      - out: "src/adapters/outbound/postgres/gen"
+        plugin: effect

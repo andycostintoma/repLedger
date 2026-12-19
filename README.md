@@ -7,88 +7,74 @@ repLedger focuses on the training ledger: exercises, sets, mesocycles, performan
 ## Current functionality
 
 - Log regular and myo-match sets, then finish a workout.
-- Organize training into mesocycles and session templates.
-- Browse and create exercises with muscle assignments.
-- View previous performance, session volume, and week-to-date volume.
-- Record exercise and muscle feedback.
-- Use a mobile-first SvelteKit interface with a PWA manifest.
+- Organize training into mesocycles and template mesocycles.
+- Browse, create, rename, and edit per-muscle coefficients (`0`, `0.5`, `0.75`, `1.0`) for exercises.
+- View session effective volume, week-to-date volume, and muscle workload feedback.
+- Generate and accept/ignore next-session suggestions.
+- Mobile-first dark UI built with `@effect/ui`.
 
-The implementation is evolving. Template editing, full per-muscle coefficient editing, logging polish, and automated test coverage remain unfinished; see [PLAN.md](PLAN.md).
+See [.wiki/shared/backlog.md](.wiki/shared/backlog.md) for remaining product and data-migration work.
 
 ## Architecture
 
 ```text
-Browser → SvelteKit server / BFF → gRPC → Go training service → PostgreSQL
+Browser (@effect/ui) → HttpApi (/api/*) → Effect TrainingService → sqlc (Effect SqlSchema) → PostgreSQL
 ```
-
-The Go backend owns training rules and persistence. SvelteKit handles presentation and server-side transport; the browser does not connect directly to gRPC or PostgreSQL.
 
 | Directory | Responsibility |
 | --- | --- |
-| `backend/` | Go 1.26 service, domain rules, commands/queries, PostgreSQL adapters |
-| `frontend/` | SvelteKit, TypeScript, Tailwind CSS, Bun, PWA configuration |
-| `proto/` | Shared protobuf contracts and generation configuration |
-
-PostgreSQL queries are authored for sqlc; Atlas configuration and the database schema live in `backend/`.
+| `src/domain/` | Pure training rules (volume math, set equivalents, family matching, feedback rules) |
+| `src/contracts/` | Shared `Schema` DTOs, `HttpApi` contract, and `TrainingService` port |
+| `src/usecases/` | One file per command (`commands/`) and query (`queries/`) |
+| `src/adapters/inbound/` | HTTP handlers (`http/`) and `@effect/ui` screens (`ui/`) |
+| `src/adapters/outbound/postgres/` | `sql/` (`catalog.sql`, `workout.sql`, `mesocycles.sql`, `exercises.sql`) and `sqlc`-generated `gen/` |
+| `src/wiring/` | Effect `Layer` composition (`ServerLive.ts`) and Vite+ entrypoints (`entry.*.ts`) |
+| `supabase/` | Declarative schema (`schemas/`), SQL migrations (`migrations/`), and `seed.sql` |
 
 ## Run locally
 
-Prerequisites: Docker with Compose, Bun, and a Node.js runtime compatible with the frontend tooling. Go 1.26 is needed only when running or testing the backend outside Docker. On Nix-managed machines, provide development tools through Nix rather than global package installs.
+Prerequisites: Docker with Compose and Node.js (`v24+`). On Nix-managed machines, provide Node.js through Nix rather than global package installs.
 
 ```sh
 git clone https://github.com/andycostintoma/repLedger.git
 cd repLedger
-docker compose up --build -d
+docker compose up -d
+npm install
+npm run db:migrate
+npx vp dev
 ```
 
-Compose starts PostgreSQL on port `5432` and the training gRPC service on port `9000`. The database schema is initialized on the first start of a fresh PostgreSQL volume; existing volumes are not automatically migrated. Default exercises are seeded by the backend at startup.
-
-In a separate terminal:
-
-```sh
-cd repLedger/frontend
-bun install --frozen-lockfile
-bun run dev
-```
-
-Open the URL printed by Vite, normally `http://localhost:5173`.
+Compose starts PostgreSQL on port `5432`. The migration command applies the schema and seed data. Open the URL printed by Vite+ (normally `http://localhost:5173`).
 
 ### Configuration
 
 | Variable | Used by | Default |
 | --- | --- | --- |
-| `TRAINING_GRPC_ADDR` | SvelteKit server | `127.0.0.1:9000` |
-| `GRPC_ADDR` | Go service | `:9000` |
-| `PG_URL` | Go service | Local PostgreSQL `training` database; see `backend/cmd/server/main.go` |
+| `PG_URL` | PostgreSQL connection (`src/wiring/ServerLive.ts`) | `postgres://training_user:training_pass@localhost:5432/training?sslmode=disable&search_path=training,public` |
 
-Compose supplies the backend connection settings. Its database credentials and unencrypted gRPC transport are for trusted local development only; do not expose this setup publicly. PWA support does not imply offline workout persistence.
+The default database credentials are for local development only. Do not expose this setup publicly.
 
-To stop services without deleting their data:
+To stop PostgreSQL without deleting data:
 
 ```sh
 docker compose down
 ```
 
-The Go module, frontend package, and Compose storage identifiers retain the original internal `workout-tracker` name. Keeping these stable avoids coupling the display-name change to a module or database migration.
-
 ## Development checks
 
 ```sh
-# From backend/
-go test ./...
-
-# From frontend/
-bun run check
-bun run build
+npx tsc --noEmit
+npx vp check
+npx vp test run
+npx vp build
+npm run sqlc
 ```
-
-These are development checks, not a claim of comprehensive test coverage.
 
 ## Scope and roadmap
 
-Near-term work is reliable logging, editable catalogs/templates, accurate muscle-volume accounting, and tests. Migration of older local SQLite logs remains an explicit decision; PostgreSQL is the active persistence layer, and existing logs should not be discarded implicitly.
+Near-term work is reliable logging, editable workout templates, accurate muscle-volume accounting, and integration tests. Migration of older local SQLite logs remains an explicit decision; PostgreSQL is the active persistence layer, and existing logs should not be discarded implicitly.
 
-Nutrition integrations, live coaching, and automatic progression are outside the current V1 scope. See [PLAN.md](PLAN.md) for the detailed backlog and [AGENTS.md](AGENTS.md) for architecture constraints.
+Nutrition integrations, live coaching, and automatic progression are outside the current V1 scope. See [.wiki/index.md](.wiki/index.md) for the engineering wiki and [AGENTS.md](AGENTS.md) for architecture constraints.
 
 ## License
 
